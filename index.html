@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Project to OneFile</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        tg: {
+                            bg: '#f1f1f1',       // Основной фон (как в TG Desktop)
+                            card: '#ffffff',     // Фон карточек
+                            blue: '#3390ec',     // Акцент Telegram
+                            blueHover: '#2b7ec9',
+                            text: '#000000',     // Основной текст
+                            hint: '#707579',     // Вторичный текст
+                            border: '#dfe1e5',   // Границы
+                            red: '#e53935',
+                            green: '#34c759',
+                            input: '#f4f4f5',
+                        }
+                    },
+                    boxShadow: {
+                        'soft': '0 2px 5px rgba(0,0,0,0.05)',
+                        'hover': '0 4px 12px rgba(0,0,0,0.08)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #f1f1f1;
+            color: #000000;
+        }
+        /* Кастомный скроллбар в стиле Telegram */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #c1c1c1;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #a8a8a8;
+        }
+        
+        .drag-active {
+            border-color: #3390ec !important;
+            background-color: rgba(51, 144, 236, 0.04) !important;
+        }
+        
+        /* Плавные переходы для всех интерактивных элементов */
+        .transition-tg {
+            transition: all 0.2s ease-in-out;
+        }
+    </style>
+</head>
+<body class="bg-tg-bg text-tg-text font-sans min-h-screen flex flex-col antialiased">
+
+    <!-- Header -->
+    <header class="bg-tg-card border-b border-tg-border sticky top-0 z-10">
+        <div class="max-w-6xl mx-auto px-6 py-3 flex flex-col md:flex-row justify-between items-center gap-2">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-tg-blue rounded-full flex items-center justify-center text-white shadow-sm">
+                   <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg font-semibold leading-tight text-tg-text">Project to OneFile</h1>
+                    <span class="text-xs font-medium text-tg-blue bg-blue-50 px-2 py-0.5 rounded-md inline-block mt-0.5">Smart V2</span>
+                </div>
+            </div>
+            <div class="text-sm text-tg-hint font-medium">
+                Конвертер проекта в контекст для LLM
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow p-4 md:py-8 md:px-6">
+        <div class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-6 h-full">
+            
+            <!-- Left Column: Controls -->
+            <div class="lg:col-span-1 flex flex-col gap-6">
+                
+                <!-- Drop Zone -->
+                <div id="drop-zone" class="bg-tg-card rounded-2xl p-8 border-2 border-dashed border-tg-border flex flex-col items-center justify-center text-center cursor-pointer hover:border-tg-blue hover:bg-blue-50/30 transition-tg group min-h-[280px] shadow-sm">
+                    <div class="w-16 h-16 bg-tg-input rounded-full flex items-center justify-center mb-5 group-hover:scale-110 transition-tg">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-tg-blue" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                    </div>
+                    <p class="text-base font-medium text-tg-text mb-1">Перетащите папку сюда</p>
+                    <p class="text-sm text-tg-hint mb-6">Автоматическая фильтрация бинарных файлов</p>
+                    
+                    <input type="file" id="folder-input" webkitdirectory directory multiple class="hidden">
+                    <button onclick="document.getElementById('folder-input').click()" class="text-tg-blue hover:bg-blue-50 px-5 py-2.5 rounded-xl transition-tg font-medium text-sm">
+                        Выбрать папку вручную
+                    </button>
+                </div>
+
+                <!-- Stats / Status -->
+                <div id="status-panel" class="bg-tg-card rounded-2xl p-5 shadow-soft border border-transparent hidden animate-fade-in">
+                    <h3 class="font-semibold text-tg-text text-sm mb-4 flex items-center gap-2 uppercase tracking-wide opacity-70">
+                        Статус обработки
+                    </h3>
+                    
+                    <div class="space-y-3">
+                         <div class="flex justify-between items-center p-2 bg-tg-input rounded-lg">
+                            <span class="text-sm text-tg-hint">Всего файлов</span>
+                            <span id="stat-total" class="font-mono font-medium text-tg-text">0</span>
+                        </div>
+                        <div class="flex justify-between items-center p-2 bg-tg-input rounded-lg">
+                            <span class="text-sm text-tg-hint">Обработано (Код)</span>
+                            <span id="stat-processed" class="font-mono font-medium text-tg-green">0</span>
+                        </div>
+                        <div class="flex justify-between items-center p-2 bg-tg-input rounded-lg">
+                            <span class="text-sm text-tg-hint">Пропущено (Мусор)</span>
+                            <span id="stat-skipped" class="font-mono font-medium text-orange-500">0</span>
+                        </div>
+                    </div>
+
+                    <div class="mt-5">
+                         <div class="w-full bg-gray-200 rounded-full h-1.5 overflow-hidden">
+                            <div id="progress-bar" class="bg-tg-blue h-1.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                        <div id="current-file" class="text-xs text-tg-hint mt-2 truncate h-4 font-mono"></div>
+                    </div>
+                </div>
+
+                <!-- Actions -->
+                <div class="flex flex-col gap-3 mt-auto">
+                    <button id="btn-copy" disabled class="w-full py-3 bg-tg-card border border-tg-border hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed text-tg-blue rounded-xl transition-tg flex items-center justify-center gap-2 font-medium shadow-sm active:scale-[0.98]">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+                        </svg>
+                        Копировать в буфер
+                    </button>
+                    <button id="btn-download" disabled class="w-full py-3 bg-tg-blue hover:bg-tg-blueHover disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl transition-tg flex items-center justify-center gap-2 font-medium shadow-soft active:scale-[0.98]">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                        </svg>
+                        Скачать .txt файл
+                    </button>
+                </div>
+
+            </div>
+
+            <!-- Right Column: Preview -->
+            <div class="lg:col-span-2 flex flex-col h-[500px] lg:h-auto bg-tg-card rounded-2xl shadow-soft overflow-hidden border border-transparent">
+                <div class="px-5 py-3 border-b border-tg-border flex items-center justify-between bg-white">
+                    <label for="output-preview" class="text-sm font-semibold text-tg-text flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-tg-blue"></span>
+                        Предпросмотр
+                    </label>
+                    <span id="char-count" class="text-xs text-tg-hint bg-tg-bg px-2 py-1 rounded-md font-mono">0 символов</span>
+                </div>
+                <div class="relative flex-grow">
+                    <textarea id="output-preview" readonly class="w-full h-full bg-white p-5 font-mono text-xs md:text-sm text-gray-800 resize-none focus:outline-none leading-relaxed whitespace-pre" placeholder="Здесь отобразится структура и код файлов..."></textarea>
+                    
+                    <div id="copy-feedback" class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-black/75 backdrop-blur-sm text-white px-5 py-3 rounded-xl pointer-events-none opacity-0 transition-opacity shadow-lg font-medium flex items-center gap-2">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                        Скопировано
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <script>
+        // --- Smart Configuration ---
+        const IGNORE_DIRS = [
+            '.git', 'node_modules', '.idea', '.vscode', '__pycache__', 'dist', 'build', 'coverage', 
+            '.next', '.nuxt', 'vendor', 'bower_components', '.svn', '.hg'
+        ];
+        
+        const IGNORE_EXTENSIONS = [
+            // Изображения
+            '.png', '.jpg', '.jpeg', '.gif', '.ico', '.svg', '.webp', '.bmp', '.tiff', '.psd', '.ai',
+            // Шрифты (ГЛАВНАЯ ПРИЧИНА "МУСОРА")
+            '.woff', '.woff2', '.ttf', '.eot', '.otf',
+            // Аудио/Видео
+            '.mp3', '.mp4', '.wav', '.avi', '.mov', '.mkv', '.webm', '.flac',
+            // Архивы/Исполняемые
+            '.zip', '.tar', '.gz', '.rar', '.7z', '.exe', '.dll', '.so', '.bin', '.pdf', '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx', '.apk', '.iso', '.dmg',
+            // Базы данных и служебные
+            '.db', '.sqlite', '.sqlite3', '.sqlitedb', '.ds_store', 'thumbs.db', '.lock', 'package-lock.json', 'yarn.lock', '.map'
+        ];
+
+        // --- DOM Elements ---
+        const dropZone = document.getElementById('drop-zone');
+        const folderInput = document.getElementById('folder-input');
+        const outputPreview = document.getElementById('output-preview');
+        const statusPanel = document.getElementById('status-panel');
+        const progressBar = document.getElementById('progress-bar');
+        const statTotal = document.getElementById('stat-total');
+        const statProcessed = document.getElementById('stat-processed');
+        const statSkipped = document.getElementById('stat-skipped');
+        const currentFileLabel = document.getElementById('current-file');
+        const btnCopy = document.getElementById('btn-copy');
+        const btnDownload = document.getElementById('btn-download');
+        const charCount = document.getElementById('char-count');
+        const copyFeedback = document.getElementById('copy-feedback');
+
+        let accumulatedText = "";
+
+        // --- Drag & Drop Handlers ---
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eName => {
+            dropZone.addEventListener(eName, (e) => { e.preventDefault(); e.stopPropagation(); }, false);
+        });
+
+        ['dragenter', 'dragover'].forEach(eName => dropZone.classList.add('drag-active'));
+        ['dragleave', 'drop'].forEach(eName => dropZone.classList.remove('drag-active'));
+
+        dropZone.addEventListener('drop', handleDrop, false);
+        folderInput.addEventListener('change', (e) => handleFiles(e.target.files));
+
+        // --- Main Logic ---
+
+        async function handleDrop(e) {
+            const items = e.dataTransfer.items;
+            if (!items) return;
+            resetUI();
+            
+            const queue = [];
+            for (let i = 0; i < items.length; i++) {
+                const entry = items[i].webkitGetAsEntry();
+                if (entry) queue.push(entry);
+            }
+
+            statusPanel.classList.remove('hidden');
+            let fileList = [];
+            await scanEntries(queue, fileList);
+            
+            if (fileList.length > 0) processFileList(fileList);
+            else alert("Не найдено файлов.");
+        }
+
+        function handleFiles(files) {
+            if (!files.length) return;
+            resetUI();
+            const fileArray = Array.from(files).map(f => ({
+                fileObject: f,
+                fullPath: f.webkitRelativePath || f.name,
+                name: f.name
+            }));
+            processFileObjects(fileArray);
+        }
+
+        async function scanEntries(queue, fileList) {
+            while (queue.length > 0) {
+                const entry = queue.shift();
+                if (entry.isFile) {
+                    fileList.push(entry);
+                } else if (entry.isDirectory) {
+                    if (IGNORE_DIRS.includes(entry.name)) continue;
+                    const reader = entry.createReader();
+                    const readEntries = () => new Promise(resolve => reader.readEntries(resolve, () => resolve([])));
+                    
+                    let dirEntries = [];
+                    let batch;
+                    do {
+                        batch = await readEntries();
+                        dirEntries = dirEntries.concat(batch);
+                    } while (batch.length > 0);
+                    
+                    for (const child of dirEntries) queue.push(child);
+                }
+            }
+        }
+
+        async function processFileList(entries) {
+            const fileObjects = [];
+            const promises = entries.map(entry => new Promise(resolve => {
+                entry.file(file => {
+                    fileObjects.push({
+                        fileObject: file,
+                        fullPath: entry.fullPath.substring(1),
+                        name: entry.name
+                    });
+                    resolve();
+                }, () => resolve());
+            }));
+            await Promise.all(promises);
+            processFileObjects(fileObjects);
+        }
+
+        // --- Core Processing with Binary Check ---
+
+        async function processFileObjects(files) {
+            files.sort((a, b) => a.fullPath.localeCompare(b.fullPath));
+            statTotal.textContent = files.length;
+
+            let output = "=== СТРУКТУРА ПРОЕКТА ===\n\n";
+            output += generateTreeStructure(files.map(f => f.fullPath));
+            output += "\n\n=== СОДЕРЖИМОЕ ФАЙЛОВ ===\n\n";
+
+            let processedCount = 0;
+            let skippedCount = 0;
+
+            for (let i = 0; i < files.length; i++) {
+                const fileData = files[i];
+                const ext = "." + fileData.name.split('.').pop().toLowerCase();
+                
+                // 1. Проверка по расширению и пути
+                let shouldSkip = false;
+                if (IGNORE_EXTENSIONS.includes(ext) && fileData.name.includes('.')) shouldSkip = true;
+                const pathParts = fileData.fullPath.split('/');
+                if (pathParts.some(part => IGNORE_DIRS.includes(part))) shouldSkip = true;
+
+                currentFileLabel.textContent = `Анализ: ${fileData.fullPath}`;
+
+                if (shouldSkip) {
+                    skippedCount++;
+                    statSkipped.textContent = skippedCount;
+                    updateProgress(i, files.length);
+                    continue;
+                }
+
+                // 2. Глубокая проверка на бинарность (чтение начала файла)
+                try {
+                    const isBin = await isBinaryFile(fileData.fileObject);
+                    if (isBin) {
+                        // console.log("Skipping binary detected:", fileData.fullPath);
+                        skippedCount++;
+                        statSkipped.textContent = skippedCount;
+                    } else {
+                        // Читаем как текст
+                        const text = await readFileText(fileData.fileObject);
+                        output += `=== НАЧАЛО ФАЙЛА: ${fileData.fullPath} ===\n`;
+                        output += text;
+                        output += `\n=== КОНЕЦ ФАЙЛА: ${fileData.fullPath} ===\n\n`;
+                        processedCount++;
+                        statProcessed.textContent = processedCount;
+                    }
+                } catch (err) {
+                    console.error("Ошибка чтения:", fileData.fullPath, err);
+                    skippedCount++;
+                    statSkipped.textContent = skippedCount;
+                }
+
+                updateProgress(i, files.length);
+            }
+
+            finishProcessing(output);
+        }
+
+        // Функция-детектор бинарных файлов
+        function isBinaryFile(file) {
+            return new Promise((resolve) => {
+                const reader = new FileReader();
+                // Читаем только первые 1024 байта
+                const blobSlice = file.slice(0, 1024);
+                
+                reader.onloadend = function() {
+                    if (reader.readyState !== FileReader.DONE) {
+                        resolve(false); 
+                        return;
+                    }
+                    
+                    const buffer = reader.result;
+                    const bytes = new Uint8Array(buffer);
+                    const length = bytes.length;
+                    
+                    // Эвристика 1: Поиск нулевого байта (верный признак бинарника)
+                    for (let i = 0; i < length; i++) {
+                        if (bytes[i] === 0) {
+                            resolve(true);
+                            return;
+                        }
+                    }
+
+                    // Эвристика 2: Проверка на непечатные символы (если их слишком много)
+                    // (Опускаем для простоты, нулевого байта обычно достаточно для шрифтов/картинок)
+                    
+                    resolve(false);
+                };
+                
+                reader.onerror = () => resolve(false);
+                reader.readAsArrayBuffer(blobSlice);
+            });
+        }
+
+        function readFileText(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (e) => resolve(e.target.result);
+                reader.onerror = (e) => reject(e);
+                reader.readAsText(file); // Default UTF-8
+            });
+        }
+
+        function updateProgress(index, total) {
+            const percent = Math.round(((index + 1) / total) * 100);
+            progressBar.style.width = `${percent}%`;
+        }
+
+        function finishProcessing(result) {
+            accumulatedText = result;
+            outputPreview.value = result;
+            charCount.textContent = `${result.length.toLocaleString()} символов`;
+            btnCopy.disabled = false;
+            btnDownload.disabled = false;
+            currentFileLabel.textContent = "Готово!";
+        }
+
+        function resetUI() {
+            outputPreview.value = "Сканирование и анализ файлов...";
+            accumulatedText = "";
+            btnCopy.disabled = true;
+            btnDownload.disabled = true;
+            statusPanel.classList.remove('hidden');
+            progressBar.style.width = '0%';
+            statTotal.textContent = '...';
+            statProcessed.textContent = '0';
+            statSkipped.textContent = '0';
+            currentFileLabel.textContent = "";
+        }
+
+        function generateTreeStructure(paths) {
+            const tree = {};
+            paths.forEach(path => {
+                const parts = path.split('/');
+                let current = tree;
+                parts.forEach(part => {
+                    if (!current[part]) current[part] = {};
+                    current = current[part];
+                });
+            });
+
+            let result = "";
+            function buildString(node, prefix = "") {
+                const keys = Object.keys(node).sort();
+                keys.forEach((key, index) => {
+                    const isLast = index === keys.length - 1;
+                    const connector = isLast ? "└── " : "├── ";
+                    const childPrefix = isLast ? "    " : "│   ";
+                    const isFolder = Object.keys(node[key]).length > 0;
+                    result += `${prefix}${connector}${key}${isFolder ? '/' : ''}\n`;
+                    if (isFolder) buildString(node[key], prefix + childPrefix);
+                });
+            }
+            const rootKeys = Object.keys(tree);
+            if (rootKeys.length === 1) {
+                result += `${rootKeys[0]}/\n`;
+                buildString(tree[rootKeys[0]], "    ");
+            } else buildString(tree, "");
+            return result;
+        }
+
+        // --- Actions ---
+        btnCopy.addEventListener('click', () => {
+            navigator.clipboard.writeText(accumulatedText).then(() => {
+                copyFeedback.style.opacity = '1';
+                setTimeout(() => copyFeedback.style.opacity = '0', 2000);
+            });
+        });
+
+        btnDownload.addEventListener('click', () => {
+            const blob = new Blob([accumulatedText], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'full_project_code.txt';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        });
+    </script>
+</body>
+</html>
